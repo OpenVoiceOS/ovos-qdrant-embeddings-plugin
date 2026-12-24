@@ -88,7 +88,7 @@ The score is the Qdrant score without a change:
 | `dot` | dot product | largest value |
 
 The `EmbeddingsDB` base class calls this value a distance.
-With `cosine` and `dot`, it is not a distance. Check this in code that also works with other `EmbeddingsDB` plugins.
+With `cosine` and `dot`, it is not a distance ([issue #16](https://github.com/OpenVoiceOS/ovos-qdrant-embeddings-plugin/issues/16)). Check this in code that also works with other `EmbeddingsDB` plugins.
 
 ## Delete and count
 

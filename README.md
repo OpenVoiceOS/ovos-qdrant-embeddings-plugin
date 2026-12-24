@@ -56,7 +56,7 @@ Replace `384` with the length of the vectors that your embeddings model returns.
 
 Leave `retrieval.min_score` of the memory plugin unset.
 The memory plugin calculates its score as 1 minus the value that [`query`](docs/usage.md#query) returns.
-With `cosine`, this plugin returns a similarity, so the best match gets the lowest memory score.
+With `cosine`, this plugin returns a similarity, so the best match gets the lowest memory score ([issue #16](https://github.com/OpenVoiceOS/ovos-qdrant-embeddings-plugin/issues/16)).
 
 The keys of `embeddings_db_config`:
 

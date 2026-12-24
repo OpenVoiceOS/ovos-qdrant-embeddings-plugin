@@ -25,7 +25,9 @@ python3 docs/check_examples.py         # docs against the source
 ```
 
 `coverage.yml` adds `--cov=ovos_qdrant_embeddings` and sets no minimum.
-`lint.yml` runs ruff, and a ruff finding does not fail the job.
+`lint.yml` runs ruff and actionlint. A ruff finding does not fail the job.
+An actionlint finding in `.github/workflows/` fails it.
+The shared workflow pins the ruff release, so `uvx ruff` can report other findings than CI.
 
 ## Rules that the tests enforce
 
@@ -45,6 +47,7 @@ python3 docs/check_examples.py         # docs against the source
 ## Constraints
 
 - `query` returns the Qdrant score, not the distance that the `EmbeddingsDB` base class names.
-  A change of this value changes the results of each program that reads it.
+  A change of this value changes the results of each program that reads it
+  ([issue #16](https://github.com/OpenVoiceOS/ovos-qdrant-embeddings-plugin/issues/16)).
 - `pyproject.toml` caps `httpx` below 1.0. The comment there gives the reason.
 - Keep the pages in `docs/` in step with the code. `check_examples.py` compares keys, metrics and method signatures.
