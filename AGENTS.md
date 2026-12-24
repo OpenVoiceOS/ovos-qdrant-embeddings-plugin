@@ -40,7 +40,8 @@ The shared workflow pins the ruff release, so `uvx ruff` can report other findin
 
 ## Rules of the workflows
 
-- A merged pull request to `dev` publishes an alpha (`release_workflow.yml`).
+- A merged pull request to `dev` from a branch of this repository publishes an alpha (`release_workflow.yml`).
+  A merge that changes only documentation files publishes nothing. `docs/check_examples.py` does not count as documentation.
 - `opm-check.yml` checks the entry points of `pyproject.toml`.
 - `license_check.yml` and `pip_audit.yml` check the dependencies.
 

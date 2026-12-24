@@ -46,13 +46,14 @@ Add these keys to the persona JSON file:
     "embeddings_db_plugin": "ovos-qdrant-embeddings-plugin",
     "embeddings_db_config": {
       "path": "/var/lib/ovos/qdrant",
-      "vector_size": 384
+      "vector_size": 768
     }
   }
 }
 ```
 
-Replace `384` with the length of the vectors that your embeddings model returns.
+The default embeddings model of `ovos-gguf-plugin` is `labse`, and its [model list](https://github.com/OpenVoiceOS/ovos-gguf-plugin/blob/dev/docs/models.md) gives 768 as the vector length.
+For another model, replace `768` with the length of its vectors.
 
 Leave `retrieval.min_score` of the memory plugin unset.
 The memory plugin calculates its score as 1 minus the value that [`query`](docs/usage.md#query) returns.
