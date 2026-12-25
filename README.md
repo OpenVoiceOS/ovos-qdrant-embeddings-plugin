@@ -2,117 +2,107 @@
 
 # ovos-qdrant-embeddings-plugin
 
-Qdrant-backed `EmbeddingsDB` vector store plugin for [OpenVoiceOS](https://openvoiceos.org).
+<!-- agent-hint
+covers: what the plugin does, install, persona configuration, configuration keys, one Python example
+source: ovos_qdrant_embeddings/__init__.py, pyproject.toml
+generated: no
+verify: python3 docs/check_examples.py
+see: docs/index.md
+-->
+
+This [OpenVoiceOS](https://openvoiceos.org) plugin stores embedding vectors in [Qdrant](https://qdrant.tech/) and finds the nearest ones.
+It implements the `EmbeddingsDB` class of [ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos-plugin-manager).
+A program loads it by the entry point name `ovos-qdrant-embeddings-plugin`, in the group `opm.embeddings`.
+
+The plugin does not make embeddings. An embeddings model makes the vectors, and the plugin stores them.
 
 ## Install
 
 ```bash
-pip install ovos-qdrant-embeddings-plugin
+uv pip install --prerelease=allow ovos-qdrant-embeddings-plugin
 ```
 
-## What is EmbeddingsDB?
+PyPI holds only prereleases of this package, so the command allows prereleases.
+Install the plugin in the environment of the program that loads it.
 
-`EmbeddingsDB` is the abstract vector-store interface defined by
-[ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos_plugin_manager) (`opm.embeddings`).
-It provides a uniform API for storing, retrieving, and nearest-neighbour querying of embedding
-vectors regardless of the backend.
+## Configuration
 
-OVOS components that need semantic search (e.g. memory, skills, pipelines) discover the active
-backend via the OPM entry-point group `opm.embeddings`. This plugin registers itself as:
+The plugin reads no section of `mycroft.conf`. The program that loads it gives a dictionary to the constructor.
 
+The memory plugin `ovos-memory-plugin-local-rag` of [ovos-memory-plugins](https://github.com/OpenVoiceOS/ovos-memory-plugins) is one such program.
+It uses a ChromaDB store unless you name another one.
+Its default text embeddings plugin comes with `ovos-gguf-plugin`.
+
+```bash
+uv pip install --prerelease=allow ovos-qdrant-embeddings-plugin ovos-memory-plugins ovos-gguf-plugin
 ```
-opm.embeddings = ovos-qdrant-embeddings-plugin
+
+Add these keys to the persona JSON file:
+
+```json
+{
+  "memory_module": "ovos-memory-plugin-local-rag",
+  "ovos-memory-plugin-local-rag": {
+    "embeddings_db_plugin": "ovos-qdrant-embeddings-plugin",
+    "embeddings_db_config": {
+      "path": "/var/lib/ovos/qdrant",
+      "vector_size": 768
+    }
+  }
+}
 ```
 
-It pairs naturally with embedding producers such as
-[ovos-gguf-plugin](https://github.com/OpenVoiceOS/ovos-gguf-plugin) that generate the vectors
-you store here.
+The default embeddings model of `ovos-gguf-plugin` is `labse`, and its [model list](https://github.com/OpenVoiceOS/ovos-gguf-plugin/blob/dev/docs/models.md) gives 768 as the vector length.
+For another model, replace `768` with the length of its vectors.
 
-## Quickstart: in-memory DB
+Leave `retrieval.min_score` of the memory plugin unset.
+The memory plugin calculates its score as 1 minus the value that [`query`](docs/usage.md#query) returns.
+With `cosine`, this plugin returns a similarity, so the best match gets the lowest memory score ([issue #16](https://github.com/OpenVoiceOS/ovos-qdrant-embeddings-plugin/issues/16)).
+
+The keys of `embeddings_db_config`:
+
+| Key | Default | Effect |
+|-----|---------|--------|
+| `vector_size` | required | Length of each vector. |
+| `distance_metric` | `cosine` | `cosine`, `euclidean` or `dot`. |
+| `default_collection_name` | `embeddings` | Collection for a call that names no collection. |
+| `host` | none | Selects a remote Qdrant server. |
+| `port` | `6333` | HTTP port of the remote server. |
+| `grpc_port` | `6334` | gRPC port of the remote server. |
+| `api_key` | none | API key for the remote server. |
+| `path` | none | Folder of a local store on disk. The plugin ignores it when `host` is set. |
+
+Without `host` and `path`, the store is in memory, and the data is lost when the process ends.
+
+## Example
 
 ```python
 import numpy as np
 from ovos_qdrant_embeddings import QdrantEmbeddingsDB
 
-# In-memory: no host, no path. Use it for development and CI.
-db = QdrantEmbeddingsDB(config={"vector_size": 4})
+db = QdrantEmbeddingsDB(config={"vector_size": 4})  # in memory
 
-# Store vectors
-db.add_embeddings("apple",  np.array([1.0, 0.0, 0.0, 0.0]))
+db.add_embeddings("apple", np.array([1.0, 0.0, 0.0, 0.0]))
 db.add_embeddings("banana", np.array([0.0, 1.0, 0.0, 0.0]))
-db.add_embeddings("cherry", np.array([0.0, 0.0, 1.0, 0.0]))
 
-# Nearest-neighbour query, returns [(key, score), ...]
-results = db.query(np.array([0.9, 0.1, 0.0, 0.0]), top_k=2)
-print(results)  # [('apple', 0.9938...), ('banana', 0.1104...)]
+for key, score in db.query(np.array([0.9, 0.1, 0.0, 0.0]), top_k=2):
+    print(key, score)
 ```
 
-## Configuration
+`apple` comes first, because its direction is nearer to the direction of the query vector.
 
-| Key | Default | Description |
-|-----|---------|-------------|
-| `vector_size` | **required** | Dimension of the embedding vectors. Must match your embedding model. |
-| `distance_metric` | `"cosine"` | Similarity function: `"cosine"`, `"euclidean"`, or `"dot"`. |
-| `default_collection_name` | `"embeddings"` | Collection created on startup and used when no collection is specified. |
-| `host` | none | Remote Qdrant host (activates HTTP client mode). |
-| `port` | `6333` | HTTP port for remote client. |
-| `grpc_port` | `6334` | gRPC port for remote client. |
-| `api_key` | none | API key for Qdrant Cloud or authenticated remote instances. |
-| `path` | none | Filesystem path for local persistent storage (activates file-backed mode). |
+## Documentation
 
-### Three client modes
-
-**In-memory** (development or CI): neither `host` nor `path` set.
-```python
-config = {"vector_size": 384}
-```
-
-**Local persistent**: data survives restarts.
-```python
-config = {"path": "/var/lib/ovos/qdrant", "vector_size": 384}
-```
-
-**Remote**: connects to a running Qdrant server or Qdrant Cloud.
-```python
-config = {
-    "host": "my-qdrant.example.com",
-    "port": 6333,
-    "api_key": "my-secret-key",
-    "vector_size": 384,
-}
-```
-
-## When to choose Qdrant over ChromaDB
-
-- You need to run the vector store as a **separate network service** (microservice / homelab).
-- Your collection grows to **millions of vectors**. Qdrant's HNSW index scales well at that size.
-- You want **Qdrant Cloud** managed hosting.
-- You need **gRPC** for high-throughput batch ingestion.
-
-For a single-device OVOS installation with moderate data, the ChromaDB plugin may be simpler.
-Both expose the same `EmbeddingsDB` interface, so switching is a config change.
-
-## Further reading
-
-- [`docs/configuration.md`](docs/configuration.md): all config keys, client modes, and the cosine normalization note.
-- [`docs/usage.md`](docs/usage.md): collections, CRUD, batch operations, metadata, and query.
-- [`examples/quickstart.py`](examples/quickstart.py): add and query vectors in memory.
-- [`examples/collections.py`](examples/collections.py): a multi-collection workflow.
-- [`examples/remote_server.py`](examples/remote_server.py): remote Qdrant setup.
-
-## Testing
-
-Tests use an in-memory Qdrant client. No server is required.
-
-```bash
-pip install ovos-qdrant-embeddings-plugin[test]
-pytest test/ -v
-```
+| Page | What you get there |
+|------|--------------------|
+| [Configuration](docs/configuration.md) | Client modes, collection settings and distance metrics |
+| [Use from Python](docs/usage.md) | Each method, the value that `query` returns, errors and metadata |
+| [OVOS technical manual](https://openvoiceos.github.io/beta-technical-manual/agent-plugins-reference/) | This plugin in the catalog of agent plugins |
 
 ## Credits
 
-Originally developed by [TigreGótico](https://tigregotico.pt) for [OpenVoiceOS](https://openvoiceos.org),
-sponsored by VisioLab. Modernized under the [NGI0 Commons Fund](https://nlnet.nl/commonsfund) / [NLnet](https://nlnet.nl).
+[TigreGótico](https://tigregotico.pt) developed this plugin for [OpenVoiceOS](https://openvoiceos.org), sponsored by VisioLab.
+The [NGI0 Commons Fund](https://nlnet.nl/commonsfund) of [NLnet](https://nlnet.nl) funded work on the plugin.
 
 <img src="https://github.com/user-attachments/assets/809588a2-32a2-406c-98c0-f88bf7753cb4" width="220" alt="VisioLab"/>
 
@@ -125,3 +115,7 @@ a fund established by [NLnet](https://nlnet.nl) with financial support from the
 European Commission's [Next Generation Internet](https://ngi.eu) programme, under
 the aegis of [DG Communications Networks, Content and Technology](https://commission.europa.eu/about-european-commission/departments-and-executive-agencies/communications-networks-content-and-technology_en)
 under grant agreement No [101135429](https://cordis.europa.eu/project/id/101135429).
+
+## License
+
+[MIT](LICENSE)
