@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.1a15](https://github.com/OpenVoiceOS/ovos-qdrant-embeddings-plugin/tree/0.0.1a15) (2026-12-25)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-qdrant-embeddings-plugin/compare/0.0.1a14...0.0.1a15)
+
+**Merged pull requests:**
+
+- docs: rewrite the README and add a docs folder [\#17](https://github.com/OpenVoiceOS/ovos-qdrant-embeddings-plugin/pull/17) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.1a14](https://github.com/OpenVoiceOS/ovos-qdrant-embeddings-plugin/tree/0.0.1a14) (2026-11-03)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-qdrant-embeddings-plugin/compare/0.0.1a13...0.0.1a14)
